@@ -209,6 +209,9 @@ async function main() {
     console.log('ok   capture: hook + bridge + worker saw ssr, fetch, xhr, /graphql/query (8 messages)');
     console.log('ok   open-chat filter: inbox preload of 2 other chats skipped (3 messages)');
 
+    const shown = await waitFor(() => evaluate(popup, `(() => { const t = document.getElementById('oldest').textContent; return t !== '-' && t; })()`), 'oldest date in the popup');
+    assert.match(shown, /^\d{2}\.\d{2}\.\d{4} \d{2}:\d{2}$/, 'popup dates are DD.MM.YYYY HH:MM');
+
     if (SHOTS) {
       fs.mkdirSync(SHOTS, { recursive: true });
       await evaluate(popup, 'document.getElementById("media").checked = true');

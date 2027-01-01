@@ -1,10 +1,13 @@
 const $ = (id) => document.getElementById(id);
 const send = (type, extra) => chrome.runtime.sendMessage({ type, ...extra });
 
-const fmt = (ms) =>
-  ms == null
-    ? '-'
-    : new Date(ms).toLocaleString(undefined, { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+// DD.MM.YYYY HH:MM in local time; toLocaleString follows the browser language.
+const pad = (n) => String(n).padStart(2, '0');
+const fmt = (ms) => {
+  if (ms == null) return '-';
+  const d = new Date(ms);
+  return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
 
 function hint(text, isError) {
   $('hint').className = 'hint' + (isError ? ' err' : '');
