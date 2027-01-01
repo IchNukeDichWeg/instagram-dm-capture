@@ -68,6 +68,7 @@ test('attachMedia plans deduped jobs and resolveJob fills paths', () => {
   const jobs = P.attachMedia(d);
   // 2 profile pics + img_m2 + vid_m5 + missing.jpg + raven_m7
   assert.deepEqual(jobs.map((j) => j.rel).sort(), ['media/img_m2.jpg', 'media/missing.jpg', 'media/pic_alice_test.jpg', 'media/pic_bob_test.jpg', 'media/raven_m7_n.jpg', 'media/vid_m5.mp4']);
+  assert.equal(jobs.find((j) => j.name === 'raven_m7_n.jpg').url, `${F.CDN}/raven_m7_n.?full=1`, 'full size wins over the preview');
   for (const j of jobs) P.resolveJob(j, j.name === 'missing.jpg' ? null : j.rel, j.name === 'missing.jpg' ? 'SERVER_BAD_CONTENT' : null);
   const msgs = Object.fromEntries(d.threads[0].messages.map((m) => [m.id, m]));
   assert.deepEqual(msgs.m2.media, [{ path: 'content.image_versions2.candidates[1].url', url: `${F.CDN}/img_m2.jpg?stp=s1080`, file: 'media/img_m2.jpg' }]);

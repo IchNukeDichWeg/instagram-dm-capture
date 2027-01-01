@@ -314,7 +314,11 @@ function attachMedia(data, dir = 'media') {
   const jobs = new Map();
   const plan = (url, ref, key, ext) => {
     const name = mediaFileName(url, ext);
-    if (!jobs.has(name)) jobs.set(name, { url, name, rel: `${dir}/${name}`, refs: [] });
+    const preview = PREVIEW_PATH.test(ref.path || '');
+    if (!jobs.has(name)) jobs.set(name, { url, name, preview, rel: `${dir}/${name}`, refs: [] });
+    // A photo's preview and full-size URLs share a basename, and the preview
+    // comes first: 11 of 24 photos in a real chat were saved reduced.
+    else if (jobs.get(name).preview && !preview) Object.assign(jobs.get(name), { url, preview });
     jobs.get(name).refs.push({ obj: ref, key });
   };
   for (const t of data.threads) {

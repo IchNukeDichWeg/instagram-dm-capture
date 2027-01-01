@@ -262,6 +262,7 @@ async function main() {
     for (const p of data.threads[0].participants) assert.ok(fs.existsSync(path.join(folder, p.profile_pic_file)));
     for (const m of Object.values(msgs)) for (const x of m.media || []) if (x.file) assert.ok(fs.existsSync(path.join(folder, x.file)));
     assert.ok(mediaHits.some((h) => h.includes('img_m2.jpg?stp=s1080')), 'largest variant fetched');
+    assert.ok(mediaHits.some((h) => h.includes('full=1')) && !mediaHits.some((h) => h.includes('stp=s960')), 'full size fetched, not the preview');
     assert.ok(!mediaHits.some((h) => h.includes('stp=s320')), 'smaller variant skipped');
     assert.ok(!mediaHits.some((h) => h.includes('not-media')), 'non-CDN link skipped');
     console.log(`ok   media save: ${sv.path}chat.json + ${media.length} files, 404 recorded as error (${msgs.m6.media[0].error})`);
