@@ -131,6 +131,16 @@ test('open-chat filter matches the thread_fbid on the message too', () => {
   assert.equal(P.ingest(s, JSON.stringify(doc), { thread: '555' }), 2);
 });
 
+test('open-chat filter: older pages without the URL id still count as the open chat', () => {
+  const first = structuredClone(F.page1);
+  first.data.fetch__SlideThread.as_ig_direct_thread.thread_key = '999';
+  const s = P.emptyState();
+  assert.equal(P.ingest(s, JSON.stringify(first), { thread: '999' }), 2);
+  assert.equal(P.ingest(s, JSON.stringify(F.page2), { thread: '999' }), 2, 'older page has only id/thread_fbid 555');
+  assert.equal(P.ingest(s, JSON.stringify(F.preload), { thread: '999' }), 0);
+  assert.equal(P.summarize(s).skipped, 3, 'other chats are still skipped');
+});
+
 test('export is sorted oldest-first with participants and filename', () => {
   const s = P.emptyState();
   P.ingest(s, JSON.stringify(F.page1));

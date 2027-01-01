@@ -143,11 +143,14 @@ function ingest(state, text, opts = {}) {
       if (filter) {
         const ids = new Set(threadIds);
         if (node.thread_fbid != null) ids.add(String(node.thread_fbid));
-        if (only === null || !ids.has(only)) {
+        // Only the first page of some chats carries the id the URL uses; older
+        // pages have just the thread_fbid. The first page's match links the two.
+        const linked = only !== null && msg.thread_id != null && state.urlThreads[only] === msg.thread_id;
+        if (only === null || !(ids.has(only) || linked)) {
           if (!state.messages[msg.id]) state.skippedIds[msg.id] = msg.thread_id || '?';
           continue;
         }
-        state.urlThreads[only] = msg.thread_id;
+        if (msg.thread_id != null) state.urlThreads[only] = msg.thread_id;
         delete state.skippedIds[msg.id];
       }
       hit = true;
