@@ -50,6 +50,15 @@ test('media urls: CDN only, largest variant only', () => {
   assert.equal(P.isMediaUrl('https://video.xx.fbcdn.net/v/x.mp4'), true);
   assert.equal(P.mediaFileName(`${F.CDN}/vid_m5.mp4?efg=x`), 'vid_m5.mp4');
   assert.match(P.mediaFileName('https://scontent.cdninstagram.com/'), /^file_[0-9a-f]+$/);
+  assert.equal(P.mediaFileName(`${F.CDN}/raven_m7_n.?stp=x`, '.jpg'), 'raven_m7_n.jpg', 'trailing dot replaced by the extension');
+  assert.equal(P.mediaFileName(`${F.CDN}/raven_m7_n.?stp=x`), 'raven_m7_n', 'never ends in a dot');
+  assert.equal(P.mediaFileName(`${F.CDN}/pic.webp`, '.jpg'), 'pic.webp', 'a real extension is kept');
+});
+
+test('a video and its thumbnail with the same extensionless name are two files', () => {
+  const content = { __typename: 'SlideMessageRavenVideoContent', thumbnail_url: `${F.CDN}/v_n.?s=1`, video_url: `${F.CDN}/v_n.?full=1` };
+  const jobs = P.attachMedia({ threads: [{ participants: [], messages: [{ content }] }] });
+  assert.deepEqual(jobs.map((j) => [j.name, j.url.split('?')[1]]), [['v_n.jpg', 's=1'], ['v_n.mp4', 'full=1']]);
 });
 
 test('attachMedia plans deduped jobs and resolveJob fills paths', () => {
@@ -57,8 +66,8 @@ test('attachMedia plans deduped jobs and resolveJob fills paths', () => {
   for (const p of [F.page1, F.page2, F.mediaPage]) P.ingest(s, JSON.stringify(p));
   const d = P.buildExport(s);
   const jobs = P.attachMedia(d);
-  // 2 profile pics + img_m2 + vid_m5 + missing.jpg
-  assert.deepEqual(jobs.map((j) => j.rel).sort(), ['media/img_m2.jpg', 'media/missing.jpg', 'media/pic_alice_test.jpg', 'media/pic_bob_test.jpg', 'media/vid_m5.mp4']);
+  // 2 profile pics + img_m2 + vid_m5 + missing.jpg + raven_m7
+  assert.deepEqual(jobs.map((j) => j.rel).sort(), ['media/img_m2.jpg', 'media/missing.jpg', 'media/pic_alice_test.jpg', 'media/pic_bob_test.jpg', 'media/raven_m7_n.jpg', 'media/vid_m5.mp4']);
   for (const j of jobs) P.resolveJob(j, j.name === 'missing.jpg' ? null : j.rel, j.name === 'missing.jpg' ? 'SERVER_BAD_CONTENT' : null);
   const msgs = Object.fromEntries(d.threads[0].messages.map((m) => [m.id, m]));
   assert.deepEqual(msgs.m2.media, [{ path: 'content.image_versions2.candidates[1].url', url: `${F.CDN}/img_m2.jpg?stp=s1080`, file: 'media/img_m2.jpg' }]);

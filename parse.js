@@ -279,18 +279,31 @@ function collectMediaUrls(value, path = 'content', out = []) {
 
 // CDN basenames are unique per asset (sizes of one asset share a basename,
 // differing only in the `stp` query), so the basename is the dedupe key.
-function mediaFileName(url) {
+//
+// `ext` is used when the URL has no extension: disappearing photos are served
+// as "<id>_n.", and Chrome rejects a name ending in a dot ("Invalid filename").
+function mediaFileName(url, ext = '') {
   let base = '';
   try {
     base = decodeURIComponent(new URL(url).pathname.split('/').pop() || '');
   } catch (_) {}
-  base = base.replace(/[^A-Za-z0-9._-]/g, '_').slice(-120);
+  base = base.replace(/[^A-Za-z0-9._-]/g, '_').slice(-120).replace(/^\.+|\.+$/g, '');
   if (!base || base === '_') {
     let h = 0;
     for (const ch of url) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
     base = 'file_' + h.toString(16);
   }
-  return base;
+  return /\.[A-Za-z0-9]{1,5}$/.test(base) ? base : base + ext;
+}
+
+// Fields holding a still of the asset, not the asset itself.
+const PREVIEW_PATH = /preview|thumb|poster/i;
+
+// Likely extension for a URL that has none. Previews are always images.
+function guessExt(path, content) {
+  const type = String((content && content.__typename) || '');
+  if (PREVIEW_PATH.test(path) || /image|photo/i.test(type)) return '.jpg';
+  return /video/i.test(type) ? '.mp4' : '';
 }
 
 // Annotate an export (from buildExport) with planned local paths and return
@@ -299,19 +312,19 @@ function mediaFileName(url) {
 //   message.media = [{ path, url, file }]   participant.profile_pic_file
 function attachMedia(data, dir = 'media') {
   const jobs = new Map();
-  const plan = (url, ref, key) => {
-    const name = mediaFileName(url);
+  const plan = (url, ref, key, ext) => {
+    const name = mediaFileName(url, ext);
     if (!jobs.has(name)) jobs.set(name, { url, name, rel: `${dir}/${name}`, refs: [] });
     jobs.get(name).refs.push({ obj: ref, key });
   };
   for (const t of data.threads) {
-    for (const p of t.participants) if (p.profile_pic_url) plan(p.profile_pic_url, p, 'profile_pic_file');
+    for (const p of t.participants) if (p.profile_pic_url) plan(p.profile_pic_url, p, 'profile_pic_file', '.jpg');
     for (const m of t.messages) {
       if (!m.content) continue;
       const found = collectMediaUrls(m.content);
       if (!found.length) continue;
       m.media = found.map((f) => ({ path: f.path, url: f.url, file: null }));
-      m.media.forEach((entry) => plan(entry.url, entry, 'file'));
+      m.media.forEach((entry) => plan(entry.url, entry, 'file', guessExt(entry.path, m.content)));
     }
   }
   return [...jobs.values()];

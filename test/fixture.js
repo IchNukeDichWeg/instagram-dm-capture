@@ -86,12 +86,21 @@ const page2 = page([
   node('m1', 'a', 1792545087708, 'one'),
 ]);
 
-// One video that downloads and one image the CDN answers 404 for.
+// One video that downloads, one image the CDN answers 404 for, and a
+// disappearing photo whose URL has no extension (the name ends in a dot).
 const mediaPage = page([
   node('m6', 'b', 1792544990000, null, {
     content_type: 'IMAGE',
     text_body: null,
     content: { __typename: 'SlideMessageImage', image_versions2: { candidates: [{ url: `${CDN}/missing.jpg`, width: 640 }] } },
+  }),
+  node('m7', 'b', 1792544985000, null, {
+    content_type: 'RAVEN_IMAGE',
+    text_body: null,
+    content: {
+      __typename: 'SlideMessageRavenImageContent',
+      attachment: { preview_cdn_url: `${CDN}/raven_m7_n.?stp=s960`, attachment_cdn_url: `${CDN}/raven_m7_n.?full=1` },
+    },
   }),
   node('m5', 'a', 1792544980000, null, {
     content_type: 'VIDEO',

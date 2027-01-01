@@ -199,14 +199,14 @@ async function main() {
     await waitFor(() => evaluate(idleTab, 'document.title === "done"'), 'page reload');
     const st = await waitFor(async () => {
       const s = await msg({ type: 'status' });
-      return s.count === 7 && s;
-    }, '7 captured messages (ssr m0 + pages m1..m6)');
+      return s.count === 8 && s;
+    }, '8 captured messages (ssr m0 + pages m1..m7)');
     assert.equal(st.responses, 5, 'ssr blob + 3 thread pages + the preload (it carries m4 of this chat)');
     assert.equal(st.current, '555');
     assert.deepEqual(st.currentNames, ['alice_test', 'bob_test']);
     assert.equal(st.skipped, 3, 'preloaded messages of chats 777 and 888 skipped');
     assert.equal(st.skippedChats, 2);
-    console.log('ok   capture: hook + bridge + worker saw ssr, fetch, xhr, /graphql/query (7 messages)');
+    console.log('ok   capture: hook + bridge + worker saw ssr, fetch, xhr, /graphql/query (8 messages)');
     console.log('ok   open-chat filter: inbox preload of 2 other chats skipped (3 messages)');
 
     if (SHOTS) {
@@ -230,7 +230,7 @@ async function main() {
     await waitFor(() => evaluate(inbox, 'document.title === "done"'), 'inbox load');
     await sleep(300);
     const sti = await msg({ type: 'status' });
-    assert.equal(sti.count, 7, 'inbox page captures nothing');
+    assert.equal(sti.count, 8, 'inbox page captures nothing');
     assert.equal(sti.current, null);
     await c.send('Target.closeTarget', { targetId: (await c.send('Target.getTargets')).targetInfos.find((t) => t.url.includes('/direct/inbox/')).targetId });
     console.log('ok   open-chat filter: inbox page with no chat open captures nothing');
@@ -242,21 +242,22 @@ async function main() {
       return s && !s.active && s;
     }, 'media save', 60000);
     assert.equal(sv.error, null, 'save error: ' + sv.error);
-    assert.equal(sv.total, 5);
+    assert.equal(sv.total, 6);
     assert.equal(sv.failed, 1);
 
     const folder = path.join(downloads, sv.path);
     const data = JSON.parse(fs.readFileSync(path.join(folder, 'chat.json'), 'utf8'));
     const media = fs.readdirSync(path.join(folder, 'media')).sort();
-    assert.deepEqual(media, ['img_m2.jpg', 'pic_alice_test.jpg', 'pic_bob_test.jpg', 'vid_m5.mp4']);
+    assert.deepEqual(media, ['img_m2.jpg', 'pic_alice_test.jpg', 'pic_bob_test.jpg', 'raven_m7_n.jpg', 'vid_m5.mp4']);
     assert.equal(fs.readFileSync(path.join(folder, 'media', 'vid_m5.mp4'), 'utf8'), 'BYTES:vid_m5.mp4');
     const msgs = Object.fromEntries(data.threads[0].messages.map((m) => [m.id, m]));
-    assert.equal(data.message_count, 7);
+    assert.equal(data.message_count, 8);
     assert.equal(msgs.m2.media[0].file, 'media/img_m2.jpg');
     assert.equal(msgs.m5.media[0].file, 'media/vid_m5.mp4');
+    assert.deepEqual(msgs.m7.media.map((x) => x.file), ['media/raven_m7_n.jpg', 'media/raven_m7_n.jpg'], 'URL name ending in a dot is saved');
     assert.equal(msgs.m6.media[0].file, null);
     assert.ok(msgs.m6.media[0].error, 'failed download records its error');
-    assert.equal(data.media_file_count, 4);
+    assert.equal(data.media_file_count, 5);
     assert.equal(data.media_failed_count, 1);
     for (const p of data.threads[0].participants) assert.ok(fs.existsSync(path.join(folder, p.profile_pic_file)));
     for (const m of Object.values(msgs)) for (const x of m.media || []) if (x.file) assert.ok(fs.existsSync(path.join(folder, x.file)));
@@ -281,7 +282,7 @@ async function main() {
       return s && !s.active && s.media === false && s.path && s;
     }, 'plain save', 30000);
     const plain = JSON.parse(fs.readFileSync(path.join(downloads, sv2.path), 'utf8'));
-    assert.equal(plain.message_count, 7);
+    assert.equal(plain.message_count, 8);
     assert.equal(plain.threads[0].messages.find((m) => m.id === 'm2').media, undefined);
     assert.match(sv2.path, /^instagram-dm-alice_test_bob_test-\d{4}-\d{2}-\d{2}\.json$/);
     console.log('ok   plain save: ' + sv2.path);
